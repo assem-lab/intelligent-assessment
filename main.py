@@ -1,8 +1,8 @@
 
-import ast
-
 from fastapi import FastAPI
-from pydantic import BaseModel, Field
+
+from app.schemas.submission import SubmissionRequest
+from app.services.code_checker import check_python_syntax
 
 
 app = FastAPI(
@@ -10,11 +10,6 @@ app = FastAPI(
     description="Automated assessment of programming assignments",
     version="0.2.0",
 )
-
-
-class SubmissionRequest(BaseModel):
-    code: str = Field(min_length=1, max_length=50000)
-    language: str = "python"
 
 
 @app.get("/")
@@ -40,23 +35,16 @@ def preview_submission(submission: SubmissionRequest):
         }
 
     code = submission.code
+    result = check_python_syntax(code)
 
-    try:
-        ast.parse(code)
-    except SyntaxError as error:
+    if not result["syntax_valid"]:
         return {
             "status": "failed",
-            "syntax_valid": False,
-            "error": {
-                "message": error.msg,
-                "line": error.lineno,
-                "column": error.offset,
-            },
+            **result,
         }
 
     return {
         "status": "received",
-        "syntax_valid": True,
+        **result,
         "line_count": len(code.splitlines()),
-        "message": "No syntax errors detected.",
     }
