@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Virtual environment
+.venv/
+venv/
+
+# Secrets
+.env
+.env.*
+
+# Test and analysis cache
+.pytest_cache/
+.coverage
+htmlcov/
+.ruff_cache/
+
+# IDE and operating system
+.vscode/
+.DS_Store
+Thumbs.db
