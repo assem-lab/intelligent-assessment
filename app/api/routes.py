@@ -191,3 +191,26 @@ def list_submissions(db: Session = Depends(get_db)):
         }
         for item in submissions
     ]
+
+@router.get("/api/v1/submissions/{submission_id}")
+def get_submission(
+    submission_id: int,
+    db: Session = Depends(get_db),
+):
+    """Return one saved submission by ID."""
+    submission = db.get(Submission, submission_id)
+
+    if submission is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Submission not found",
+        )
+
+    return {
+        "id": submission.id,
+        "code": submission.code,
+        "language": submission.language,
+        "status": submission.status,
+        "result": submission.result,
+        "created_at": submission.created_at,
+    }
