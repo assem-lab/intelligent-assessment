@@ -22,3 +22,5 @@ class SubmissionResult(BaseModel):
     message: str | None = None
     error: SyntaxErrorDetail | None = None
     line_count: int | None = None
+    style_valid: bool | None = None
+    style_issues: list[str] = []

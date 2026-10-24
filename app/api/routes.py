@@ -5,6 +5,7 @@ from fastapi import APIRouter
 
 from app.schemas.submission import SubmissionRequest
 from app.schemas.submission_result import SubmissionResult
+from app.services.code_analyzer import analyze_python_style
 from app.services.code_checker import check_python_syntax
 
 
@@ -32,7 +33,7 @@ def health_check():
     response_model=SubmissionResult,
 )
 def preview_submission(submission: SubmissionRequest):
-    """Preview a submission and check Python syntax."""
+    """Preview a submission and analyze Python syntax and style."""
     if submission.language.lower() != "python":
         return {
             "status": "unsupported",
@@ -48,8 +49,12 @@ def preview_submission(submission: SubmissionRequest):
             **result,
         }
 
+    style_result = analyze_python_style(code)
+
     return {
         "status": "received",
         **result,
         "line_count": len(code.splitlines()),
+        "style_valid": style_result["style_valid"],
+        "style_issues": style_result["issues"],
     }
