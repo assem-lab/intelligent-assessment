@@ -38,7 +38,7 @@ def health_check():
     response_model=SubmissionResult,
 )
 def preview_submission(submission: SubmissionRequest):
-    """Preview a submission and analyze Python syntax, style, and quality."""
+    """Analyze Python syntax, style, quality, and complexity."""
     if submission.language.lower() != "python":
         return {
             "status": "unsupported",
@@ -70,6 +70,7 @@ def preview_submission(submission: SubmissionRequest):
         "function_count": complexity_result["function_count"],
     }
 
+
 @router.post(
     "/api/v1/submissions/execute",
     response_model=ExecutionResult,
@@ -83,3 +84,46 @@ def execute_submission(submission: SubmissionRequest):
         )
 
     return run_python_code(submission.code)
+
+
+@router.post("/api/v1/submissions/assess")
+def assess_submission(submission: SubmissionRequest):
+    """Analyze and execute a Python submission."""
+    if submission.language.lower() != "python":
+        raise HTTPException(
+            status_code=400,
+            detail="Currently, only Python is supported.",
+        )
+
+    code = submission.code
+
+    syntax_result = check_python_syntax(code)
+
+    if not syntax_result["syntax_valid"]:
+        return {
+            "status": "failed",
+            "syntax": syntax_result,
+            "execution": None,
+            "style": None,
+            "quality": None,
+            "complexity": None,
+        }
+
+    style_result = analyze_python_style(code)
+    quality_result = analyze_python_quality(code)
+    complexity_result = analyze_python_complexity(code)
+    execution_result = run_python_code(code)
+
+    return {
+        "status": (
+            "completed"
+            if execution_result["exit_code"] == 0
+            and not execution_result["timed_out"]
+            else "failed"
+        ),
+        "syntax": syntax_result,
+        "execution": execution_result,
+        "style": style_result,
+        "quality": quality_result,
+        "complexity": complexity_result,
+    }
