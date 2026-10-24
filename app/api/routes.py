@@ -1,6 +1,8 @@
-﻿from fastapi import APIRouter
+﻿
+from fastapi import APIRouter
 
 from app.schemas.submission import SubmissionRequest
+from app.schemas.submission_result import SubmissionResult
 from app.services.code_checker import check_python_syntax
 
 
@@ -21,7 +23,10 @@ def health_check():
     return {"status": "healthy"}
 
 
-@router.post("/api/v1/submissions/preview")
+@router.post(
+    "/api/v1/submissions/preview",
+    response_model=SubmissionResult,
+)
 def preview_submission(submission: SubmissionRequest):
     if submission.language.lower() != "python":
         return {
