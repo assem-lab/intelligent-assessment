@@ -1,10 +1,11 @@
 
 """API routes for the Intelligent Assessment System."""
 
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 
 from app.schemas.submission import SubmissionRequest
-from app.schemas.submission_result import SubmissionResult
+from app.schemas.submission_result import ExecutionResult, SubmissionResult
+from app.services.docker_runner import run_python_code
 from app.services.code_analyzer import (
     analyze_python_complexity,
     analyze_python_quality,
@@ -68,3 +69,17 @@ def preview_submission(submission: SubmissionRequest):
         "complexity": complexity_result["complexity"],
         "function_count": complexity_result["function_count"],
     }
+
+@router.post(
+    "/api/v1/submissions/execute",
+    response_model=ExecutionResult,
+)
+def execute_submission(submission: SubmissionRequest):
+    """Execute submitted Python code in a Docker container."""
+    if submission.language.lower() != "python":
+        raise HTTPException(
+            status_code=400,
+            detail="Currently, only Python is supported.",
+        )
+
+    return run_python_code(submission.code)

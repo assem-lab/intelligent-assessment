@@ -52,3 +52,12 @@ class SubmissionResult(BaseModel):
 
     complexity: list[ComplexityDetail] = Field(default_factory=list)
     function_count: int | None = None
+
+
+class ExecutionResult(BaseModel):
+    """Represent the result of executing submitted Python code."""
+
+    exit_code: int | None = None
+    stdout: str = ""
+    stderr: str = ""
+    timed_out: bool = False
