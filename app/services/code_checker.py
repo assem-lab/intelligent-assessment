@@ -1,9 +1,11 @@
 
+"""Services for checking submitted Python code."""
+
 import ast
 
 
 def check_python_syntax(code: str) -> dict:
-    """Check Python code for syntax errors."""
+    """Check Python source code for syntax errors."""
 
     try:
         ast.parse(code)

@@ -1,4 +1,6 @@
-﻿
+
+"""API routes for the Intelligent Assessment System."""
+
 from fastapi import APIRouter
 
 from app.schemas.submission import SubmissionRequest
@@ -11,6 +13,7 @@ router = APIRouter()
 
 @router.get("/")
 def read_root():
+    """Return basic application information."""
     return {
         "message": "Intelligent Assessment System",
         "status": "ok",
@@ -20,6 +23,7 @@ def read_root():
 
 @router.get("/health")
 def health_check():
+    """Return the health status of the application."""
     return {"status": "healthy"}
 
 
@@ -28,6 +32,7 @@ def health_check():
     response_model=SubmissionResult,
 )
 def preview_submission(submission: SubmissionRequest):
+    """Preview a submission and check Python syntax."""
     if submission.language.lower() != "python":
         return {
             "status": "unsupported",
