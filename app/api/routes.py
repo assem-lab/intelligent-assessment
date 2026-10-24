@@ -1,17 +1,21 @@
 
 """API routes for the Intelligent Assessment System."""
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
+from app.db.models import Submission
+from app.db.session import get_db
 from app.schemas.submission import SubmissionRequest
 from app.schemas.submission_result import ExecutionResult, SubmissionResult
-from app.services.docker_runner import run_python_code
 from app.services.code_analyzer import (
     analyze_python_complexity,
     analyze_python_quality,
     analyze_python_style,
 )
 from app.services.code_checker import check_python_syntax
+from app.services.docker_runner import run_python_code
 
 
 router = APIRouter()
@@ -87,8 +91,11 @@ def execute_submission(submission: SubmissionRequest):
 
 
 @router.post("/api/v1/submissions/assess")
-def assess_submission(submission: SubmissionRequest):
-    """Analyze and execute a Python submission."""
+def assess_submission(
+    submission: SubmissionRequest,
+    db: Session = Depends(get_db),
+):
+    """Analyze, execute, and persist a Python submission."""
     if submission.language.lower() != "python":
         raise HTTPException(
             status_code=400,
@@ -96,11 +103,10 @@ def assess_submission(submission: SubmissionRequest):
         )
 
     code = submission.code
-
     syntax_result = check_python_syntax(code)
 
     if not syntax_result["syntax_valid"]:
-        return {
+        response = {
             "status": "failed",
             "syntax": syntax_result,
             "execution": None,
@@ -108,22 +114,80 @@ def assess_submission(submission: SubmissionRequest):
             "quality": None,
             "complexity": None,
         }
+    else:
+        style_result = analyze_python_style(code)
+        quality_result = analyze_python_quality(code)
+        complexity_result = analyze_python_complexity(code)
+        execution_result = run_python_code(code)
 
-    style_result = analyze_python_style(code)
-    quality_result = analyze_python_quality(code)
-    complexity_result = analyze_python_complexity(code)
-    execution_result = run_python_code(code)
+        response = {
+            "status": (
+                "completed"
+                if execution_result["exit_code"] == 0
+                and not execution_result["timed_out"]
+                else "failed"
+            ),
+            "syntax": syntax_result,
+            "execution": execution_result,
+            "style": style_result,
+            "quality": quality_result,
+            "complexity": complexity_result,
+        }
 
-    return {
-        "status": (
-            "completed"
-            if execution_result["exit_code"] == 0
-            and not execution_result["timed_out"]
-            else "failed"
-        ),
-        "syntax": syntax_result,
-        "execution": execution_result,
-        "style": style_result,
-        "quality": quality_result,
-        "complexity": complexity_result,
-    }
+    db_submission = Submission(
+        code=code,
+        language=submission.language.lower(),
+        status=response["status"],
+        result=response,
+    )
+
+    try:
+        db.add(db_submission)
+        db.commit()
+        db.refresh(db_submission)
+    except Exception:
+        db.rollback()
+        raise
+
+    response["submission_id"] = db_submission.id
+    return response
+
+@router.get("/api/v1/submissions")
+def list_submissions(db: Session = Depends(get_db)):
+    """Return saved submissions, newest first."""
+    statement = select(Submission).order_by(
+        Submission.created_at.desc()
+    )
+    submissions = db.scalars(statement).all()
+
+    return [
+        {
+            "id": item.id,
+            "code": item.code,
+            "language": item.language,
+            "status": item.status,
+            "result": item.result,
+            "created_at": item.created_at,
+        }
+        for item in submissions
+    ]
+@router.get("/api/v1/submissions")
+def list_submissions(db: Session = Depends(get_db)):
+    """Return saved submissions, newest first."""
+    statement = (
+        select(Submission)
+        .order_by(Submission.created_at.desc())
+    )
+    submissions = db.scalars(statement).all()
+
+    return [
+        {
+            "id": item.id,
+            "code": item.code,
+            "language": item.language,
+            "status": item.status,
+            "result": item.result,
+            "created_at": item.created_at,
+        }
+        for item in submissions
+    ]
