@@ -1,0 +1,59 @@
+{
+    "experiment": "QLoRA_initial_test",
+    "training_examples": 14,
+    "test_examples": 3,
+    "mae_total_score": 6.67,
+    "criterion_mae": {
+        "code_quality": 2.0,
+        "complexity": 0.67,
+        "correctness": 2.33,
+        "documentation": 1.33,
+        "robustness": 3.0,
+        "style": 1.33
+    },
+    "test_predictions": [
+        {
+            "total_score": 58,
+            "criterion_scores": {
+                "correctness": 20,
+                "code_quality": 10,
+                "style": 8,
+                "complexity": 7,
+                "documentation": 4,
+                "robustness": 9
+            },
+            "issues": [
+                "Функция calculate_average не возвращает значение.",
+                "Переменная numbers определена внутри функции и не используется.",
+                "Отсутствуют комментарии или документация."
+            ],
+            "feedback": "Код выполняет основную задачу, но есть несколько проблем: функция не возвращает результат, переменная numbers не используется, отсутствует документация. Улучшите эти моменты для полного выполнения задания."
+        },
+        {
+            "total_score": 100,
+            "criterion_scores": {
+                "correctness": 40,
+                "code_quality": 20,
+                "style": 15,
+                "complexity": 10,
+                "documentation": 5,
+                "robustness": 10
+            },
+            "issues": [],
+            "feedback": "Код выполняет задачу корректно и соответствует условиям задания."
+        },
+        {
+            "total_score": 97,
+            "criterion_scores": {
+                "correctness": 40,
+                "code_quality": 19,
+                "style": 14,
+                "complexity": 9,
+                "documentation": 5,
+                "robustness": 10
+            },
+            "issues": [],
+            "feedback": "Код корректно реализует рекурсивное вычисление факториала. Все тестовые примеры проходят успешно."
+        }
+    ]
+}

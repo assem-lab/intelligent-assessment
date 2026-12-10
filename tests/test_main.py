@@ -10,6 +10,17 @@ from main import app
 from app.db.session import get_db
 
 
+import pytest
+from unittest.mock import MagicMock
+
+@pytest.fixture(autouse=True)
+def mock_database():
+    mock_db = MagicMock()
+    def get_mock_db():
+        yield mock_db
+    app.dependency_overrides[get_db] = get_mock_db
+    yield
+    app.dependency_overrides.clear()
 client = TestClient(app)
 
 

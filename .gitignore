@@ -23,3 +23,59 @@ htmlcov/
 Thumbs.db
 
 pylint-report.txt
+
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environment
+.venv/
+venv/
+env/
+
+# IDE
+.idea/
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+
+# AI model checkpoints and weights
+ai_training/colab_backup/results/checkpoint-4/
+ai_training/colab_backup/results/final_adapter/adapter_model.safetensors
+
+
+# Frontend dependencies and build
+frontend/node_modules/
+frontend/dist/
+
+# Local editor settings
+.vscode/
+frontend/.vscode/
+
+# Accidental AI training copies inside frontend
+frontend/src/ai_training/
+
+
+# Model weights
+*.safetensors
+*.pt
+*.pth

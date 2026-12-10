@@ -1,0 +1,44 @@
+{
+    "experiment_name": "extended_rubric_palindrome",
+    "task_description": "Написать функцию проверки палиндрома. Игнорировать регистр букв и пробелы.",
+    "model_prediction": {
+        "total_score": 32,
+        "criterion_scores": {
+            "correctness": 32,
+            "code_quality": 18,
+            "style": 13,
+            "complexity": 7,
+            "documentation": 5,
+            "robustness": 9
+        },
+        "issues": [
+            "Функция должна игнорировать регистр букв и пробелы."
+        ],
+        "feedback": "Функция работает правильно, но не удовлетворяет всем требованиям задания."
+    },
+    "normalized_prediction": {
+        "total_score": 84,
+        "criterion_scores": {
+            "correctness": 32,
+            "code_quality": 18,
+            "style": 13,
+            "complexity": 7,
+            "documentation": 5,
+            "robustness": 9
+        },
+        "issues": [
+            "Функция должна игнорировать регистр букв и пробелы."
+        ],
+        "feedback": "Функция работает правильно, но не удовлетворяет всем требованиям задания."
+    },
+    "validation": {
+        "original_total": 32,
+        "calculated_total": 84,
+        "arithmetic_corrected": true,
+        "warnings": [
+            "Обнаружены нарушения двух обязательных требований, но correctness находится в высоком диапазоне. Необходима проверка преподавателем.",
+            "Обратная связь может вводить в заблуждение: модель утверждает, что функция работает правильно, хотя обнаружены нарушения требований."
+        ],
+        "requires_teacher_review": true
+    }
+}

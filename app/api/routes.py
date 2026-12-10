@@ -1,14 +1,18 @@
 
 """API routes for the Intelligent Assessment System."""
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.db.models import Submission
 from app.db.session import get_db
+from app.schemas.ai_assessment_request import AIAssessmentRequest
 from app.schemas.submission import SubmissionRequest
 from app.schemas.submission_result import ExecutionResult, SubmissionResult
+from app.services.ai_feedback import generate_ai_feedback
+from app.services.assessment_pipeline import assess_python_submission
 from app.services.code_analyzer import (
     analyze_python_complexity,
     analyze_python_quality,
@@ -19,6 +23,36 @@ from app.services.docker_runner import run_python_code
 
 
 router = APIRouter()
+
+
+def _require_python(language: str) -> None:
+    """Reject unsupported languages for execution and full assessment."""
+    if language.strip().lower() != "python":
+        raise HTTPException(
+            status_code=400,
+            detail="Currently, only Python is supported.",
+        )
+
+
+def _execution_succeeded(result: dict) -> bool:
+    """Return whether execution completed successfully without timing out."""
+    return (
+        result.get("exit_code") == 0
+        and result.get("timed_out") is False
+    )
+
+
+def _run_code(code: str) -> dict:
+    """Run submitted code and handle execution service errors."""
+    try:
+        return run_python_code(code)
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="Code execution service is temporarily unavailable.",
+        ) from exc
 
 
 @router.get("/")
@@ -42,29 +76,38 @@ def health_check():
     response_model=SubmissionResult,
 )
 def preview_submission(submission: SubmissionRequest):
-    """Analyze Python syntax, style, quality, and complexity."""
-    if submission.language.lower() != "python":
+    """Analyze Python code without executing or saving it."""
+    if submission.language.strip().lower() != "python":
         return {
             "status": "unsupported",
             "message": "Currently, only Python is supported.",
+            "syntax_valid": False,
+            "error": None,
+            "line_count": len(submission.code.splitlines()),
         }
 
     code = submission.code
-    result = check_python_syntax(code)
+    syntax_result = check_python_syntax(code)
 
-    if not result["syntax_valid"]:
+    if not syntax_result["syntax_valid"]:
         return {
             "status": "failed",
-            **result,
+            **syntax_result,
+            "line_count": len(code.splitlines()),
         }
 
     style_result = analyze_python_style(code)
     quality_result = analyze_python_quality(code)
     complexity_result = analyze_python_complexity(code)
 
+    feedback_result = generate_ai_feedback(
+        style_issues=style_result["issues"],
+        quality_issues=quality_result["quality_issues"],
+    )
+
     return {
         "status": "received",
-        **result,
+        **syntax_result,
         "line_count": len(code.splitlines()),
         "style_valid": style_result["style_valid"],
         "style_issues": style_result["issues"],
@@ -72,6 +115,7 @@ def preview_submission(submission: SubmissionRequest):
         "quality_issues": quality_result["quality_issues"],
         "complexity": complexity_result["complexity"],
         "function_count": complexity_result["function_count"],
+        "feedback": feedback_result,
     }
 
 
@@ -81,13 +125,8 @@ def preview_submission(submission: SubmissionRequest):
 )
 def execute_submission(submission: SubmissionRequest):
     """Execute submitted Python code in a Docker container."""
-    if submission.language.lower() != "python":
-        raise HTTPException(
-            status_code=400,
-            detail="Currently, only Python is supported.",
-        )
-
-    return run_python_code(submission.code)
+    _require_python(submission.language)
+    return _run_code(submission.code)
 
 
 @router.post("/api/v1/submissions/assess")
@@ -95,17 +134,17 @@ def assess_submission(
     submission: SubmissionRequest,
     db: Session = Depends(get_db),
 ):
-    """Analyze, execute, and persist a Python submission."""
-    if submission.language.lower() != "python":
-        raise HTTPException(
-            status_code=400,
-            detail="Currently, only Python is supported.",
-        )
+    """Analyze, execute, and save a Python submission."""
+    _require_python(submission.language)
 
     code = submission.code
     syntax_result = check_python_syntax(code)
 
     if not syntax_result["syntax_valid"]:
+        feedback_result = generate_ai_feedback(
+            syntax_error=syntax_result.get("error")
+        )
+
         response = {
             "status": "failed",
             "syntax": syntax_result,
@@ -113,18 +152,24 @@ def assess_submission(
             "style": None,
             "quality": None,
             "complexity": None,
+            "feedback": feedback_result,
+            "line_count": len(code.splitlines()),
         }
     else:
         style_result = analyze_python_style(code)
         quality_result = analyze_python_quality(code)
         complexity_result = analyze_python_complexity(code)
-        execution_result = run_python_code(code)
+        execution_result = _run_code(code)
+
+        feedback_result = generate_ai_feedback(
+            style_issues=style_result["issues"],
+            quality_issues=quality_result["quality_issues"],
+        )
 
         response = {
             "status": (
                 "completed"
-                if execution_result["exit_code"] == 0
-                and not execution_result["timed_out"]
+                if _execution_succeeded(execution_result)
                 else "failed"
             ),
             "syntax": syntax_result,
@@ -132,11 +177,13 @@ def assess_submission(
             "style": style_result,
             "quality": quality_result,
             "complexity": complexity_result,
+            "feedback": feedback_result,
+            "line_count": len(code.splitlines()),
         }
 
     db_submission = Submission(
         code=code,
-        language=submission.language.lower(),
+        language=submission.language.strip().lower(),
         status=response["status"],
         result=response,
     )
@@ -145,38 +192,29 @@ def assess_submission(
         db.add(db_submission)
         db.commit()
         db.refresh(db_submission)
-    except Exception:
+    except SQLAlchemyError as exc:
         db.rollback()
-        raise
+        raise HTTPException(
+            status_code=503,
+            detail="Could not save the submission. Please try again.",
+        ) from exc
 
     response["submission_id"] = db_submission.id
     return response
 
-@router.get("/api/v1/submissions")
-def list_submissions(db: Session = Depends(get_db)):
-    """Return saved submissions, newest first."""
-    statement = select(Submission).order_by(
-        Submission.created_at.desc()
-    )
-    submissions = db.scalars(statement).all()
 
-    return [
-        {
-            "id": item.id,
-            "code": item.code,
-            "language": item.language,
-            "status": item.status,
-            "result": item.result,
-            "created_at": item.created_at,
-        }
-        for item in submissions
-    ]
 @router.get("/api/v1/submissions")
-def list_submissions(db: Session = Depends(get_db)):
-    """Return saved submissions, newest first."""
+def list_submissions(
+    limit: int = Query(default=10, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+    db: Session = Depends(get_db),
+):
+    """Return saved submissions with pagination, newest first."""
     statement = (
         select(Submission)
         .order_by(Submission.created_at.desc())
+        .limit(limit)
+        .offset(offset)
     )
     submissions = db.scalars(statement).all()
 
@@ -191,6 +229,29 @@ def list_submissions(db: Session = Depends(get_db)):
         }
         for item in submissions
     ]
+
+
+@router.post("/api/v1/submissions/assess-ai")
+def assess_submission_with_ai(
+    submission: AIAssessmentRequest,
+):
+    """Assess Python code using Docker tests and Qwen."""
+    _require_python(submission.language)
+
+    try:
+        result = assess_python_submission(
+            task_description=submission.task_description,
+            student_code=submission.student_code,
+            test_cases=submission.test_cases,
+        )
+    except Exception as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="AI assessment service is temporarily unavailable.",
+        ) from exc
+
+    return result
+
 
 @router.get("/api/v1/submissions/{submission_id}")
 def get_submission(

@@ -1,0 +1,44 @@
+
+{
+  "rubric_name": "HCI Assignment Assessment",
+  "version": "1.0",
+  "total_score": 100,
+  "criteria": [
+    {
+      "id": "usability",
+      "name": "Usability",
+      "weight": 25,
+      "description": "Ease of use, learnability and efficiency of the interface."
+    },
+    {
+      "id": "accessibility",
+      "name": "Accessibility",
+      "weight": 25,
+      "description": "Accessibility for users with different abilities and needs."
+    },
+    {
+      "id": "task_effectiveness",
+      "name": "Task Effectiveness",
+      "weight": 20,
+      "description": "How effectively users can complete intended tasks."
+    },
+    {
+      "id": "feedback",
+      "name": "User Feedback",
+      "weight": 15,
+      "description": "Clarity and timeliness of system feedback."
+    },
+    {
+      "id": "consistency",
+      "name": "Interface Consistency",
+      "weight": 10,
+      "description": "Consistency of interface elements and interactions."
+    },
+    {
+      "id": "error_prevention",
+      "name": "Error Prevention",
+      "weight": 5,
+      "description": "Prevention of user errors and support for recovery."
+    }
+  ]
+}

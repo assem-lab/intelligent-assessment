@@ -1,0 +1,50 @@
+
+{
+  "rubric_name": "Python Assignment Assessment",
+  "version": "1.0",
+  "total_score": 100,
+  "criteria": [
+    {
+      "id": "correctness",
+      "name": "Functional Correctness",
+      "weight": 40,
+      "description": "Correctness of program logic and fulfillment of assignment requirements.",
+      "evaluation_sources": ["unit_tests", "execution_results"]
+    },
+    {
+      "id": "code_quality",
+      "name": "Code Quality",
+      "weight": 20,
+      "description": "Code structure, readability, maintainability and organization.",
+      "evaluation_sources": ["pylint", "manual_review"]
+    },
+    {
+      "id": "style",
+      "name": "Coding Style",
+      "weight": 15,
+      "description": "Compliance with Python style conventions and PEP 8.",
+      "evaluation_sources": ["flake8"]
+    },
+    {
+      "id": "complexity",
+      "name": "Code Complexity",
+      "weight": 10,
+      "description": "Cyclomatic complexity and maintainability of the code.",
+      "evaluation_sources": ["radon"]
+    },
+    {
+      "id": "documentation",
+      "name": "Documentation",
+      "weight": 5,
+      "description": "Presence and quality of comments and docstrings.",
+      "evaluation_sources": ["pylint", "manual_review"]
+    },
+    {
+      "id": "robustness",
+      "name": "Error Handling and Robustness",
+      "weight": 10,
+      "description": "Handling of invalid inputs, exceptions and edge cases.",
+      "evaluation_sources": ["unit_tests", "manual_review"]
+    }
+  ]
+}

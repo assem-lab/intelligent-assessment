@@ -1,0 +1,54 @@
+{
+    "task": "Проверка строки на палиндром",
+    "model_prediction": {
+        "total_score": 85,
+        "criterion_scores": {
+            "correctness": 40,
+            "code_quality": 19,
+            "style": 14,
+            "complexity": 9,
+            "documentation": 5,
+            "robustness": 10
+        },
+        "issues": [
+            {
+                "type": "incorrect",
+                "description": "Функция не игнорирует регистр букв."
+            },
+            {
+                "type": "incorrect",
+                "description": "Функция не игнорирует пробелы."
+            }
+        ],
+        "feedback": "Функция работает правильно для введенного примера, но не соответствует условиям задания. Необходимо добавить обработку регистра и пробелов."
+    },
+    "corrected_prediction": {
+        "total_score": 97,
+        "criterion_scores": {
+            "correctness": 40,
+            "code_quality": 19,
+            "style": 14,
+            "complexity": 9,
+            "documentation": 5,
+            "robustness": 10
+        },
+        "issues": [
+            {
+                "type": "incorrect",
+                "description": "Функция не игнорирует регистр букв."
+            },
+            {
+                "type": "incorrect",
+                "description": "Функция не игнорирует пробелы."
+            }
+        ],
+        "feedback": "Функция работает правильно для введенного примера, но не соответствует условиям задания. Необходимо добавить обработку регистра и пробелов."
+    },
+    "validation_report": {
+        "status": "needs_review",
+        "errors": [],
+        "warnings": [
+            "Обнаружены ошибки правильности решения, но correctness имеет максимальные 40 баллов."
+        ]
+    }
+}
